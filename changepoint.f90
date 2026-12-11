@@ -119,7 +119,7 @@ contains
         real(kind=dp), intent(in) :: z(:)
         integer, intent(in), optional :: min_seg_len
         real(kind=dp) :: cost(size(z), size(z))
-        real(kind=dp) :: sz(size(z)), szz(size(z))
+        real(kind=dp) :: sz(0:size(z)), szz(0:size(z)) ! cumulative sums, from sz(0) = 0
         real(kind=dp) :: m, sz_s, szz_s, s2
         integer :: n, i, j, min_len
 
@@ -128,8 +128,8 @@ contains
 
         n = size(z)
 
-        sz(1) = z(1);  szz(1) = z(1)**2
-        do i = 2, n
+        sz(0) = 0.0_dp;  szz(0) = 0.0_dp
+        do i = 1, n
             sz(i)  = sz(i-1)  + z(i)
             szz(i) = szz(i-1) + z(i)**2
         end do
@@ -140,8 +140,8 @@ contains
                     cost(i, j) = 1.0e20_dp
                 else
                     m     = real(j - i + 1, dp)
-                    sz_s  = sz(j)  - merge(sz(i-1),  0.0_dp, i > 1)
-                    szz_s = szz(j) - merge(szz(i-1), 0.0_dp, i > 1)
+                    sz_s  = sz(j)  - sz(i-1)
+                    szz_s = szz(j) - szz(i-1)
                     s2    = szz_s / m - (sz_s / m)**2
                     cost(i, j) = 0.5_dp * m * log(max(s2, 1.0e-20_dp))
                 end if
@@ -162,6 +162,7 @@ contains
         real(kind=dp), allocatable :: sz(:), szz(:), best_cost(:), cand_cost(:)
         integer, allocatable :: parent(:), admissible(:), next_adm(:), tmp_bkps(:), ind(:)
         integer :: n, min_len, jump_, n_ind, i, b, t, new_adm_pt, n_adm, n_next, best_t
+        logical :: add_adm
         real(kind=dp) :: best_val, seg_cost, cand_val
         real(kind=dp), parameter :: huge_cost = 1.0e20_dp
 
@@ -204,7 +205,11 @@ contains
             b = ind(i)
             new_adm_pt = ((b - min_len) / jump_) * jump_
             if (new_adm_pt >= 0) then
-                if (n_adm == 0 .or. admissible(n_adm) /= new_adm_pt) then
+                ! (Not n_adm == 0 .or. admissible(n_adm) /= ..., which may evaluate
+                ! admissible(0): Fortran does not promise to short-circuit.)
+                add_adm = n_adm == 0
+                if (.not. add_adm) add_adm = admissible(n_adm) /= new_adm_pt
+                if (add_adm) then
                     n_adm = n_adm + 1
                     admissible(n_adm) = new_adm_pt
                 end if
@@ -272,6 +277,7 @@ contains
         real(kind=dp), allocatable :: sx(:,:), sxx(:,:), best_cost(:), cand_cost(:)
         integer, allocatable :: parent(:), admissible(:), next_adm(:), tmp_bkps(:), ind(:)
         integer :: n, p, min_len, jump_, n_ind, i, b, t, new_adm_pt, n_adm, n_next, best_t
+        logical :: add_adm
         real(kind=dp) :: best_val, seg_cost, cand_val
         real(kind=dp), parameter :: huge_cost = 1.0e20_dp
 
@@ -315,7 +321,11 @@ contains
             b = ind(i)
             new_adm_pt = ((b - min_len) / jump_) * jump_
             if (new_adm_pt >= 0) then
-                if (n_adm == 0 .or. admissible(n_adm) /= new_adm_pt) then
+                ! (Not n_adm == 0 .or. admissible(n_adm) /= ..., which may evaluate
+                ! admissible(0): Fortran does not promise to short-circuit.)
+                add_adm = n_adm == 0
+                if (.not. add_adm) add_adm = admissible(n_adm) /= new_adm_pt
+                if (add_adm) then
                     n_adm = n_adm + 1
                     admissible(n_adm) = new_adm_pt
                 end if
@@ -383,6 +393,7 @@ contains
         real(kind=dp), allocatable :: pref(:,:), dists(:), best_cost(:), cand_cost(:)
         integer, allocatable :: parent(:), admissible(:), next_adm(:), tmp_bkps(:), ind(:)
         integer :: n, p, min_len, jump_, n_ind, i, b, t, new_adm_pt, n_adm, n_next, best_t
+        logical :: add_adm
         integer :: ndist
         real(kind=dp) :: best_val, seg_cost, cand_val, gamma
         real(kind=dp), parameter :: huge_cost = 1.0e20_dp
@@ -437,7 +448,11 @@ contains
             b = ind(i)
             new_adm_pt = ((b - min_len) / jump_) * jump_
             if (new_adm_pt >= 0) then
-                if (n_adm == 0 .or. admissible(n_adm) /= new_adm_pt) then
+                ! (Not n_adm == 0 .or. admissible(n_adm) /= ..., which may evaluate
+                ! admissible(0): Fortran does not promise to short-circuit.)
+                add_adm = n_adm == 0
+                if (.not. add_adm) add_adm = admissible(n_adm) /= new_adm_pt
+                if (add_adm) then
                     n_adm = n_adm + 1
                     admissible(n_adm) = new_adm_pt
                 end if
@@ -714,6 +729,7 @@ contains
         real(kind=dp), intent(in), optional :: middle_penalty_nudge
 
         integer :: n, min_len, store_cap, queue_cap, n_store, n_queue, idx_low, idx_high, idx_mid
+        logical :: new_ncp, new_best
         integer :: num_low, num_high, num_mid, i, best_idx, j, best_ncp, n_unique
         integer, allocatable :: cps_store(:,:), numcps(:), queue_low(:), queue_high(:), unique_idx(:), order_idx(:)
         real(kind=dp), allocatable :: penalties(:), seg_costs(:), sz(:), szz(:), bic_values(:), effective_penalties(:)
@@ -812,7 +828,10 @@ contains
 
         n_unique = 0
         do i = 1, n_store
-            if (i == 1 .or. numcps(order_idx(i)) /= numcps(order_idx(i - 1))) then
+            ! (Not i == 1 .or. ... order_idx(i - 1), which may evaluate order_idx(0).)
+            new_ncp = i == 1
+            if (.not. new_ncp) new_ncp = numcps(order_idx(i)) /= numcps(order_idx(i - 1))
+            if (new_ncp) then
                 n_unique = n_unique + 1
                 unique_idx(n_unique) = order_idx(i)
             end if
@@ -828,7 +847,11 @@ contains
         do i = 1, n_unique
             bic = seg_costs(unique_idx(i)) + real(numcps(unique_idx(i)) + 1, dp) * log(real(n, dp))
             bic_values(unique_idx(i)) = bic
-            if (best_idx < 0 .or. bic < bic_values(best_idx)) then
+            ! (Not best_idx < 0 .or. bic < bic_values(best_idx), which may evaluate
+            ! bic_values(-1).)
+            new_best = best_idx < 0
+            if (.not. new_best) new_best = bic < bic_values(best_idx)
+            if (new_best) then
                 best_idx = unique_idx(i)
                 best_ncp = numcps(unique_idx(i))
             end if
@@ -2349,7 +2372,9 @@ contains
             tmp_g = peak_gain(i)
             tmp_i = peak_bkps(i)
             j = i - 1
-            do while (j >= 1 .and. peak_gain(j) > tmp_g)
+            ! (Not j >= 1 .and. peak_gain(j) > tmp_g, which may evaluate peak_gain(0).)
+            do while (j >= 1)
+                if (.not. (peak_gain(j) > tmp_g)) exit
                 peak_gain(j + 1) = peak_gain(j)
                 peak_bkps(j + 1) = peak_bkps(j)
                 j = j - 1
@@ -3089,7 +3114,9 @@ contains
         do i = 2, size(x)
             tmp = x(i)
             j = i - 1
-            do while (j >= 1 .and. x(j) > tmp)
+            ! (Not j >= 1 .and. x(j) > tmp, which may evaluate x(0).)
+            do while (j >= 1)
+                if (.not. (x(j) > tmp)) exit
                 x(j + 1) = x(j)
                 j = j - 1
             end do
@@ -3312,8 +3339,9 @@ contains
         hazard = 1.0_dp / lam
 
         allocate(runlen_argmax(n))
-        allocate(belief_old(n), belief_new(n), mu_old(n), kappa_old(n), alpha_old(n), beta_old(n))
-        allocate(mu_new(n), kappa_new(n), alpha_new(n), beta_new(n))
+        ! (n + 1 run lengths, 0 to n, at t = n.)
+        allocate(belief_old(n+1), belief_new(n+1), mu_old(n+1), kappa_old(n+1), alpha_old(n+1), beta_old(n+1))
+        allocate(mu_new(n+1), kappa_new(n+1), alpha_new(n+1), beta_new(n+1))
 
         belief_old = 0.0_dp
         mu_old = 0.0_dp
@@ -3864,6 +3892,7 @@ contains
         integer, allocatable, intent(out) :: map_cps(:)
 
         integer :: n, s, rl, ncp, i
+        logical :: add_cp
         integer, allocatable :: tmp(:)
 
         n = size(runlen_argmax)
@@ -3878,7 +3907,10 @@ contains
         do while (s /= 1)
             rl = runlen_argmax(s)
             if (rl == 0) then
-                if (ncp == 0 .or. tmp(ncp) /= s - 1) then
+                ! (Not ncp == 0 .or. tmp(ncp) /= ..., which may evaluate tmp(0).)
+                add_cp = ncp == 0
+                if (.not. add_cp) add_cp = tmp(ncp) /= s - 1
+                if (add_cp) then
                     ncp = ncp + 1
                     tmp(ncp) = s - 1
                 end if
@@ -4504,7 +4536,7 @@ contains
     end subroutine build_seeded_intervals
 
     pure function cusum_weighted_difference_1d(sz, start0, split0, end0) result(val)
-        real(kind=dp), intent(in) :: sz(:)
+        real(kind=dp), intent(in) :: sz(0:) ! cumulative sums, sz(0) = 0
         integer, intent(in) :: start0, split0, end0
         real(kind=dp) :: val
         real(kind=dp) :: n, before_n, after_n, before_sum, after_sum

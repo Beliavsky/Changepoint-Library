@@ -77,7 +77,12 @@ program xcovar_sim
     print "(a)", "TRUE PARAMETERS"
     seg_start = 1
     do seg = 1, nseg_true
-        i = merge(true_cps(seg), n, seg < nseg_true)  ! last obs of segment
+        ! last obs of segment (not MERGE, which would evaluate true_cps(nseg_true))
+        if (seg < nseg_true) then
+            i = true_cps(seg)
+        else
+            i = n
+        end if
         call print_segment(seg, seg_start, i, R, col_names, ret_dates, p, &
             cov_true(:,:,seg))
         seg_start = i + 1

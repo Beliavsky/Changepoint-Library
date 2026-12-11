@@ -22,7 +22,7 @@ call system_clock(t_start)
 allocate(x(n))
 call seed_rng_fixed(1)
 
-regime_starts = [1, true_cp + 1]
+regime_starts = [0, true_cp] ! zero-based regime starts, as simulate_piecewise_* takes them
 means = [5.0_dp, 12.0_dp]
 call simulate_piecewise_gamma_1d(n, regime_starts, shape, means, x)
 call solve_amoc_meanvar_gamma_1d(x, shape, cpt, penalty_value, null_like, alt_like, penalty="MBIC", minseglen=minseglen)

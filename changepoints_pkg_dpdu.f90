@@ -568,7 +568,9 @@ contains
         do i = 2, size(a)
             key = a(i)
             j = i - 1
-            do while (j >= 1 .and. a(j) > key)
+            ! (Not j >= 1 .and. a(j) > key, which may evaluate a(0).)
+            do while (j >= 1)
+                if (.not. (a(j) > key)) exit
                 a(j + 1) = a(j)
                 j = j - 1
             end do

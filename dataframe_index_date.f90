@@ -1384,7 +1384,12 @@ do i = 1, size(new_index)
          pos = 0
          do j=1,nr_old
             if (self%index(j) <= new_index(i)) then
-               if (pos == 0 .or. self%index(j) > self%index(pos)) pos = j
+               ! (Not pos == 0 .or. ... self%index(pos), which may evaluate self%index(0).)
+               if (pos == 0) then
+                  pos = j
+               else if (self%index(j) > self%index(pos)) then
+                  pos = j
+               end if
             end if
          end do
       end if
@@ -1395,7 +1400,12 @@ do i = 1, size(new_index)
          pos = 0
          do j=1,nr_old
             if (self%index(j) >= new_index(i)) then
-               if (pos == 0 .or. self%index(j) < self%index(pos)) pos = j
+               ! (Not pos == 0 .or. ... self%index(pos), which may evaluate self%index(0).)
+               if (pos == 0) then
+                  pos = j
+               else if (self%index(j) < self%index(pos)) then
+                  pos = j
+               end if
             end if
          end do
       end if

@@ -22,7 +22,7 @@ call system_clock(t_start)
 allocate(x(n), xi(n))
 call seed_rng_fixed(1)
 
-regime_starts = [1, true_cp + 1]
+regime_starts = [0, true_cp] ! zero-based regime starts, as simulate_piecewise_* takes them
 rates = [5.0_dp, 12.0_dp]
 call simulate_piecewise_poisson_1d(n, regime_starts, rates, xi)
 x = real(xi, dp)

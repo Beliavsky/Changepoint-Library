@@ -363,7 +363,9 @@ pure subroutine next_combination(combo, n)
     integer :: k, i, j
     k = size(combo)
     i = k
-    do while (i >= 1 .and. combo(i) == n - k + i)
+    ! (Not i >= 1 .and. combo(i) == ..., which may evaluate combo(0).)
+    do while (i >= 1)
+        if (combo(i) /= n - k + i) exit
         i = i - 1
     end do
     if (i < 1) return

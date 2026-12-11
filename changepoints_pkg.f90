@@ -1831,7 +1831,9 @@ contains
         do i = 2, size(x)
             key = x(i)
             j = i - 1
-            do while (j >= 1 .and. x(j) > key)
+            ! (Not j >= 1 .and. x(j) > key, which may evaluate x(0).)
+            do while (j >= 1)
+                if (.not. (x(j) > key)) exit
                 x(j + 1) = x(j)
                 j = j - 1
             end do

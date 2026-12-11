@@ -22,7 +22,7 @@ call system_clock(t_start)
 allocate(x(n))
 call seed_rng_fixed(1)
 
-regime_starts = [1, true_cp + 1]
+regime_starts = [0, true_cp] ! zero-based regime starts, as simulate_piecewise_* takes them
 means = [0.0_dp, 5.0_dp]
 sds = [1.0_dp, 1.0_dp]
 call simulate_piecewise_normal_1d(n, regime_starts, means, sds, x)
